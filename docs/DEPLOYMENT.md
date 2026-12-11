@@ -39,7 +39,7 @@ restricted, and your Clerk user ID for `CLERK_ALLOWED_USER_IDS`.
 
 ## 2. One-time: GHCR access
 
-If the package `ghcr.io/tsundereyuki/personal-cms` is **public**, skip this step.
+If the package `ghcr.io/tsundereyuki/cms` is **public**, skip this step.
 
 If it is **private**, create a classic Personal Access Token with only the `read:packages`
 scope (GitHub → Settings → Developer settings → Personal access tokens), then on `rn`:
@@ -221,7 +221,7 @@ docker compose logs -f cms
 docker image prune -f
 ```
 
-To pin versions, set `CMS_IMAGE=ghcr.io/tsundereyuki/personal-cms:v1.2.0` in `.env`
+To pin versions, set `CMS_IMAGE=ghcr.io/tsundereyuki/cms:v1.2.0` in `.env`
 (recommended) and change it deliberately for each upgrade.
 
 ## Rolling back
@@ -235,7 +235,7 @@ To pin versions, set `CMS_IMAGE=ghcr.io/tsundereyuki/personal-cms:v1.2.0` in `.e
 ```bash
 docker compose stop cms
 # restore database (see "Restore" below), then:
-sed -i 's|^CMS_IMAGE=.*|CMS_IMAGE=ghcr.io/tsundereyuki/personal-cms:v1.1.0|' .env
+sed -i 's|^CMS_IMAGE=.*|CMS_IMAGE=ghcr.io/tsundereyuki/cms:v1.1.0|' .env
 docker compose up -d cms
 ```
 

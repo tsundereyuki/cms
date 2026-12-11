@@ -285,7 +285,7 @@ Optional preview keys (`CMS_API_PREVIEW_SECRETS`) additionally allow `?preview=t
 | `CMS_API_CACHE_MAX_AGE` | | `60` | Seconds, for `Cache-Control` |
 | `MEDIA_MAX_FILE_SIZE_MB` | | `10` | Upload limit |
 | `LOG_LEVEL` | | `info` | `fatal`…`trace` |
-| `CMS_IMAGE` | | `ghcr.io/tsundereyuki/personal-cms:latest` | Image tag to run |
+| `CMS_IMAGE` | | `ghcr.io/tsundereyuki/cms:latest` | Image tag to run |
 | `CMS_PORT` | | `3070` | Loopback port for Caddy |
 | `CMS_UID` / `CMS_GID` | | `1000` | Host owner of `./data/media` |
 | `CMS_MEMORY_LIMIT` / `CMS_CPU_LIMIT` / `DB_MEMORY_LIMIT` | | `1g` / `2` / `768m` | Resource limits |
@@ -328,7 +328,7 @@ Image tags:
 
 No repository secrets are needed: the workflow authenticates to GHCR with the built-in
 `GITHUB_TOKEN` (`packages: write`). The image name derives from the repository owner
-(`ghcr.io/<owner>/personal-cms`). Registry credentials are never written into the image.
+(`ghcr.io/<owner>/cms`). Registry credentials are never written into the image.
 
 Release:
 

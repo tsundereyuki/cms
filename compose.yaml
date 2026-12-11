@@ -9,7 +9,7 @@ name: personal-cms
 
 services:
   cms:
-    image: ${CMS_IMAGE:-ghcr.io/tsundereyuki/personal-cms:latest}
+    image: ${CMS_IMAGE:-ghcr.io/tsundereyuki/cms:latest}
     restart: unless-stopped
     init: true # forwards SIGTERM and reaps zombies (graceful shutdown)
     # Runs as the host user that owns ./data/media, so no root-owned files on the host.

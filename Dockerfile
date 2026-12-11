@@ -33,7 +33,7 @@ RUN NODE_ENV=production \
 
 # ---------------------------------------------------------------- runtime
 FROM ${NODE_IMAGE} AS runner
-LABEL org.opencontainers.image.title="personal-cms" \
+LABEL org.opencontainers.image.title="cms" \
       org.opencontainers.image.description="Personal headless CMS (Payload + Next.js + PostgreSQL)" \
       org.opencontainers.image.licenses="UNLICENSED"
 
