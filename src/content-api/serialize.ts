@@ -189,6 +189,13 @@ export function sanitizeRichText(value: unknown, ctx: Pick<SerializeContext, 'ba
 }
 
 /** Render sanitized Lexical JSON to HTML (text and URLs are escaped by the converters). */
+function codeBlockToHtml({ node }: { node: unknown }): string {
+  const f = (node as { fields?: { code?: string; language?: string } }).fields ?? {}
+  const language = (f.language ?? '').replace(/[^a-z0-9+#-]/gi, '')
+  const cls = language ? ` class="language-${language}"` : ''
+  return `<pre><code${cls}>${escapeHtml(f.code ?? '')}</code></pre>`
+}
+
 export function richTextToHtml(sanitized: unknown): string | null {
   if (!isLexicalRoot(sanitized)) return null
   return convertLexicalToHTML({
@@ -216,12 +223,9 @@ export function richTextToHtml(sanitized: unknown): string | null {
       },
       blocks: {
         ...defaultConverters.blocks,
-        code: ({ node }: { node: unknown }) => {
-          const f = (node as unknown as { fields: { code?: string; language?: string } }).fields
-          const language = (f.language ?? '').replace(/[^a-z0-9+#-]/gi, '')
-          const cls = language ? ` class="language-${language}"` : ''
-          return `<pre><code${cls}>${escapeHtml(f.code ?? '')}</code></pre>`
-        },
+        // Payload's premade CodeBlock uses the block slug "Code"; converters are keyed by blockType.
+        Code: codeBlockToHtml,
+        code: codeBlockToHtml,
       },
     }),
   })
