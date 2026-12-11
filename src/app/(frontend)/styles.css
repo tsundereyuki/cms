@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme {
+  --color-accent: #4f46e5;
+}
