@@ -90,6 +90,24 @@ describe('Clerk auth strategy', () => {
     expect((await authenticateWithClerk({ headers: new Headers({ cookie: garbage }), payload })).user).toBeNull()
   })
 
+  it('works on a Clerk instance shared with other apps (suffixed cookies; sibling-app tokens rejected)', async () => {
+    // Clerk suffixes cookie names with a hash of the publishable key when several apps share an
+    // instance (e.g. a primary domain with many subdomain apps): `__session_<suffix>`.
+    const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(process.env.CLERK_PUBLISHABLE_KEY))
+    const suffix = Buffer.from(digest).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').slice(0, 8)
+    const suffixed = (cookie: string) => cookie.replace('__session=', `__session_${suffix}=`).replace('__client_uat=', `__client_uat_${suffix}=`)
+
+    const ours = suffixed(await sessionCookie(ALLOWED))
+    expect((await authenticateWithClerk({ headers: new Headers({ cookie: ours }), payload })).user).toMatchObject({
+      clerkUserId: ALLOWED,
+    })
+
+    // A genuine session token for the same user, issued to another app on the same instance,
+    // must not unlock the CMS.
+    const sibling = suffixed(await sessionCookie(ALLOWED, { azp: 'https://photos.test' }))
+    expect((await authenticateWithClerk({ headers: new Headers({ cookie: sibling }), payload })).user).toBeNull()
+  })
+
   it('ignores Authorization bearer tokens (only the session cookie is accepted)', async () => {
     const cookie = await sessionCookie(ALLOWED)
     const token = cookie.split(';')[0].replace('__session=', '')
