@@ -1,0 +1,32 @@
+# dependencies
+/node_modules
+
+# next.js / build
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# testing
+/coverage
+/test-results/
+
+# secrets & local configuration: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# runtime data (local Docker / dev)
+/media
+/data
+/backups
+
+# misc
+.DS_Store
+.idea/
+.vscode/
+npm-debug.log*
+pnpm-debug.log*
