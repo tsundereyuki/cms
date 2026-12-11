@@ -74,7 +74,8 @@ function hasClerkSessionCookie(headers: Headers): boolean {
   return Boolean(cookie && /(?:^|;\s*)__session(?:_[A-Za-z0-9-]+)?=/.test(cookie))
 }
 
-async function findOrProvisionUser(payload: Payload, clerkUserId: string) {
+/** Find the admin record for an allowlisted Clerk user, creating it on first sign-in. */
+export async function findOrProvisionUser(payload: Payload, clerkUserId: string) {
   const existing = await payload.find({
     collection: 'users',
     where: { clerkUserId: { equals: clerkUserId } },
