@@ -66,7 +66,7 @@ Fetch `compose.yaml`, `.env.example` and the backup script from the repository (
 `main` with a tag to pin a version):
 
 ```bash
-REPO=https://raw.githubusercontent.com/tsundereyuki/personal-cms/main
+REPO=https://raw.githubusercontent.com/tsundereyuki/cms/main
 curl -fsSLO "$REPO/compose.yaml"
 curl -fsSLo .env.example "$REPO/.env.example"
 curl -fsSLo backup.sh "$REPO/scripts/backup.sh" && chmod +x backup.sh

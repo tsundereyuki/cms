@@ -166,7 +166,7 @@ images are pinned to patch versions.
 Prerequisites: Node.js 24, Corepack (`corepack enable`), and Docker (for PostgreSQL).
 
 ```bash
-git clone git@github.com:tsundereyuki/personal-cms.git && cd personal-cms
+git clone git@github.com:tsundereyuki/cms.git && cd cms
 corepack enable
 pnpm install
 
@@ -360,7 +360,7 @@ Full walkthrough: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. Short version:
 
 ```bash
 mkdir -p ~/containers/personal-cms/data/{media,postgres} && cd ~/containers/personal-cms
-REPO=https://raw.githubusercontent.com/tsundereyuki/personal-cms/main
+REPO=https://raw.githubusercontent.com/tsundereyuki/cms/main
 curl -fsSLO $REPO/compose.yaml
 curl -fsSLo .env.example $REPO/.env.example
 curl -fsSLo backup.sh $REPO/scripts/backup.sh && chmod +x backup.sh
