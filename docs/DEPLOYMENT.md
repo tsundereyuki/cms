@@ -5,9 +5,9 @@ Internet ──HTTPS──▶ Cloudflare (DNS, TLS, Zero Trust)
                        │  existing cloudflared tunnel (systemd, token-managed)
                        ▼
                  Caddy on rn  (http://cms.yuki.in.th, bound to 127.0.0.1:80)
-                       │  reverse_proxy 127.0.0.1:3070
+                       │  reverse_proxy 127.0.0.1:9567
                        ▼
-          personal-cms container  (published on 127.0.0.1:3070 only)
+          personal-cms container  (published on 127.0.0.1:9567 only)
                        │  internal Docker network "backend" (no internet route)
                        ▼
                PostgreSQL 18 container (no published port)
@@ -24,7 +24,7 @@ Existing setup on `rn`, as inspected:
 - **cloudflared** runs as a systemd service using a **token** (`/etc/cloudflared/token`),
   so the tunnel's ingress rules are managed in the Cloudflare Zero Trust dashboard, not in a
   local `config.yml`.
-- Apps publish ports on `127.0.0.1:<port>`. Port **3070** is free and used here.
+- Apps publish ports on `127.0.0.1:<port>`. Port **9567** is free and used here.
 
 Nothing below replaces existing configuration. Caddy gets one appended site block, and the
 existing tunnel gets one additional public hostname.
@@ -104,7 +104,7 @@ docker compose pull
 docker compose up -d
 docker compose ps            # both services should become "healthy"
 docker compose logs -f cms   # look for "Payload initialized; migrations applied"
-curl -s http://127.0.0.1:3070/api/health   # {"status":"ok","checks":{"database":"ok"},...}
+curl -s http://127.0.0.1:9567/api/health   # {"status":"ok","checks":{"database":"ok"},...}
 ```
 
 On first start the CMS applies all database migrations automatically. On later starts only
@@ -128,7 +128,7 @@ http://cms.yuki.in.th {
 		max_size 25MB
 	}
 
-	reverse_proxy 127.0.0.1:3070 {
+	reverse_proxy 127.0.0.1:9567 {
 		# Traffic only ever arrives through Cloudflare over HTTPS.
 		header_up X-Forwarded-Proto https
 		# Real client IP for the Content API rate limiter.
@@ -206,7 +206,7 @@ Then open `https://cms.yuki.in.th/admin` in a browser, sign in with your Clerk a
 confirm the dashboard loads. Signing in with any other Clerk account must land on
 "Access denied".
 
-From another machine on your LAN, `curl http://rn:3070` must fail, because the port is loopback-only.
+From another machine on your LAN, `curl http://rn:9567` must fail, because the port is loopback-only.
 
 ---
 
@@ -281,7 +281,7 @@ mv data/media "data/media.before-restore.$(date +%s)"
 mkdir -p data/media && tar -C data -xzf "$B/media.tar.gz"
 
 docker compose start cms
-curl -s http://127.0.0.1:3070/api/health
+curl -s http://127.0.0.1:9567/api/health
 ```
 
 Restoring onto a fresh machine follows the same steps after section 5 (`docker compose up -d db`
