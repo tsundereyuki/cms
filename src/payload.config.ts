@@ -30,25 +30,11 @@ export default buildConfig({
   secret: process.env.PAYLOAD_SECRET || '',
   telemetry: false,
 
+  // Payload's bundled admin panel is not mounted (there is no app/(payload)/admin route):
+  // the editorial UI is the custom Next.js app under src/app/(app)/admin, which talks to
+  // Payload through the Local API. `user` still names the auth collection.
   admin: {
     user: Users.slug,
-    importMap: { baseDir: path.resolve(dirname) },
-    meta: {
-      titleSuffix: ' · Personal CMS',
-      description: 'Personal content management',
-      robots: 'noindex, nofollow',
-      icons: [{ rel: 'icon', type: 'image/svg+xml', url: '/favicon.svg' }],
-    },
-    components: {
-      graphics: {
-        Logo: '/components/admin/Brand#Logo',
-        Icon: '/components/admin/Brand#Icon',
-      },
-      beforeLogin: ['/components/admin/BeforeLogin#BeforeLogin'],
-      beforeDashboard: ['/components/admin/Dashboard#Dashboard'],
-      logout: { Button: '/components/admin/LogoutButton#LogoutButton' },
-    },
-    dateFormat: 'd MMM yyyy, HH:mm',
   },
 
   collections: [Posts, Pages, Categories, Tags, Authors, Media, Users],
@@ -82,8 +68,9 @@ export default buildConfig({
     limits: { fileSize: getMaxUploadBytes() },
   },
 
-  // The external read API lives at /api/v1 (see src/content-api). Payload's own
-  // REST API is used only by the admin panel; GraphQL is not needed.
+  // The external read API lives at /api/v1 (see src/content-api). Payload's own REST
+  // API stays mounted for serving media files (/api/media/file/*); every other REST
+  // operation requires an allowlisted admin session. GraphQL is not needed.
   graphQL: { disable: true },
   cors: [],
   csrf: [serverURL],
