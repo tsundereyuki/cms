@@ -4,8 +4,10 @@ A self-hosted, headless content management system for a personal website. It is 
 **Payload 3**, **Next.js 16**, **PostgreSQL 18** and **Clerk**, and ships as a single Docker image
 published to GHCR.
 
-- **Admin dashboard** at `/admin` for writing and publishing posts and pages, and for managing
-  media, categories and tags. Only your allowlisted Clerk account can get in.
+- **Admin dashboard** at `/admin`, a custom Next.js app built with shadcn/ui and ReUI, for
+  writing, scheduling and publishing posts and pages, and for managing media, categories, tags
+  and authors. Sign-in uses Clerk's own components, so every sign-in method enabled in Clerk
+  (passkeys, Google, GitHub, …) appears automatically. Only your allowlisted Clerk account can get in.
 - **Content API** at `/api/v1`, a read-only, versioned JSON API. Your website calls it with a
   bearer secret, and it returns only published content.
 
@@ -47,7 +49,8 @@ Further reading: [`docs/API.md`](docs/API.md) · [`docs/DEPLOYMENT.md`](docs/DEP
 | --- | --- |
 | Posts | Title, unique auto-generated slug (editable), excerpt, rich text, featured image, author, categories, tags, SEO group, featured flag, auto reading time |
 | Pages | About, Projects, Privacy Policy, …: same editor and publishing workflow |
-| Publishing | Drafts, autosave, version history, **scheduled publish/unpublish**, embargo via future `publishedAt`, archive flag |
+| Publishing | Drafts, version history with restore, **scheduled publish/unpublish**, embargo via future `publishedAt`, archive flag |
+| Admin UI | Dashboard, data-grid lists with search/filters/bulk actions, Lexical editor with Markdown shortcuts, media library with drag-and-drop upload, ⌘K command menu, dark mode, Clerk account page with connected OAuth accounts |
 | Rich text | Headings (h2–h4), paragraphs, bold/italic/underline/strike/inline code, links (http/https/mailto/tel or internal), ordered/unordered/check lists, quotes, horizontal rules, images, code blocks |
 | Media | JPEG/PNG/WebP/AVIF/GIF, size limit, MIME + content sniffing, alt text required, focal point & crop, WebP variants (thumbnail/card/large) + OG image, EXIF/GPS stripped |
 | Taxonomy | Categories (name, slug, description), Tags (name, slug), Authors (public profiles) |
@@ -72,8 +75,8 @@ Inside the `cms` container there is one Next.js server with:
 
 | Path | Purpose | Authentication |
 | --- | --- | --- |
-| `/admin/*` | Payload admin panel | Clerk session + allowlist (proxy redirect **and** Payload auth strategy) |
-| `/api/<collection>` | Payload REST, used by the admin panel only | Clerk session + allowlist, same-origin for writes |
+| `/admin/*` | Admin app (server components + server actions) | Clerk session + allowlist, checked by the proxy **and** by every page and server action |
+| `/api/<collection>` | Payload REST (not used by the admin UI) | Clerk session + allowlist, same-origin for writes |
 | `/api/v1/*` | Public Content API (read-only) | `Authorization: Bearer <CMS_API_SECRET>` |
 | `/api/health` | Health probe | None (no sensitive data) |
 | `/api/media/file/*` | Image files | None (public so the website can embed them) |
@@ -87,14 +90,19 @@ Inside the `cms` container there is one Next.js server with:
  Clerk session cookie (__session)                  Authorization: Bearer <secret>
       │                                                 │
       ▼                                                 ▼
- proxy.ts (clerkMiddleware): UX redirect           /api/v1 router
-      │                                              1. auth-failure lockout per IP
-      ▼                                              2. constant-time key check (rotation)
- Payload custom auth strategy "clerk"                3. rate limit
-   1. verify JWT (signature, exp, azp)               4. GET/HEAD only (405 otherwise)
-   2. Clerk user ID ∈ CLERK_ALLOWED_USER_IDS         5. strict query validation (400)
-   3. same-origin for unsafe methods (CSRF)          6. Local API + server-side publish filter
-   4. load/provision Payload `users` record          7. whitelist serializers
+ proxy.ts (clerkMiddleware): verify session          /api/v1 router
+   (signature, exp, azp), UX redirect                  1. auth-failure lockout per IP
+      │                                              2. constant-time key check (rotation)
+      ├─ admin pages + server actions                3. rate limit
+      │    src/admin/context.ts on every call:       4. GET/HEAD only (405 otherwise)
+      │    1. Clerk user ID ∈ allowlist              5. strict query validation (400)
+      │    2. load/provision Payload `users` record  6. Local API + server-side publish filter
+      │    3. Local API *as that user*,              7. whitelist serializers
+      │       overrideAccess: false
+      │    (Next.js rejects cross-origin actions)
+      │
+      └─ Payload REST: custom auth strategy "clerk"
+           (same checks + same-origin for writes)
       │
       ▼
  Payload access control: every collection requires an authenticated admin
@@ -102,8 +110,8 @@ Inside the `cms` container there is one Next.js server with:
 
 Clerk only proves identity. **Payload stays the single authorization system**, so there are not
 two competing auth layers. No Payload password, registration or reset flow exists
-(`disableLocalStrategy`). Hiding UI isn't relied upon: the strategy and access control run
-server-side on every admin page, server function and REST call, whether or not `proxy.ts` runs.
+(`disableLocalStrategy`). Hiding UI isn't relied upon: the allowlist and Payload access control
+run server-side on every admin page, server action and REST call, whether or not `proxy.ts` runs.
 
 ### Repository layout
 
@@ -119,7 +127,7 @@ server-side on every admin page, server function and REST call, whether or not `
 │   └── smoke-test.sh                    Boots compose stack from an image and probes security boundaries
 ├── docs/API.md · docs/DEPLOYMENT.md
 ├── src/
-│   ├── payload.config.ts                Payload config (collections, Postgres, jobs, logger, admin branding)
+│   ├── payload.config.ts                Payload config (collections, Postgres, jobs, logger)
 │   ├── proxy.ts                         Next.js proxy: Clerk session refresh + admin redirects
 │   ├── instrumentation.ts               Env validation, eager init + migrations, graceful shutdown
 │   ├── access/                          Access-control functions
@@ -127,16 +135,20 @@ server-side on every admin page, server function and REST call, whether or not `
 │   ├── collections/                     Posts, Pages, Categories/Tags/Authors, Media, Users
 │   ├── fields/                          Slug, SEO, publishing, rich-text editor config
 │   ├── content-api/                     /api/v1 router, API-key auth, query schemas, serializers, rate limiter
-│   ├── components/admin/                Dashboard, branding, Clerk login/logout
-│   ├── app/(payload)/                   Payload admin + REST routes (generated, ClerkProvider added)
-│   ├── app/(frontend)/                  /sign-in, /unauthorized (Tailwind)
+│   ├── admin/                           Admin server layer: auth context, server actions, services, form schemas
+│   ├── components/admin/                Admin UI: shell, data grids, document editor, media library
+│   ├── components/editor/               Lexical editor (nodes emit Payload-compatible JSON)
+│   ├── components/ui/ · components/reui/ shadcn/ui and ReUI components (generated by the shadcn CLI)
+│   ├── app/(app)/admin/                 Admin routes
+│   ├── app/(app)/(auth)/                /sign-in, /unauthorized (Clerk components)
+│   ├── app/(payload)/api/               Payload REST (media file serving)
 │   ├── app/api/v1/[[...path]]/          Content API entry point
 │   ├── app/api/health/                  Health endpoint
 │   ├── lib/                             env validation, slugify, rich-text utilities
 │   └── migrations/                      Committed database migrations
 └── tests/
-    ├── unit/                            Pure logic: keys, slugs, validation, rate limits, env
-    └── integration/                     Real PostgreSQL + Payload + Clerk JWT verification
+    ├── unit/                            Pure logic: keys, slugs, validation, rate limits, env, editor JSON
+    └── integration/                     Real PostgreSQL + Payload + Clerk JWT verification, admin services and actions
 ```
 
 ## 3. Technology stack
@@ -150,16 +162,22 @@ server-side on every admin page, server function and REST call, whether or not `
 | PostgreSQL | 18.7 (alpine) | via `@payloadcms/db-postgres` (Drizzle, `pg` pool) |
 | Clerk | `@clerk/nextjs` 7.13, `@clerk/backend` 3.38 | |
 | Zod | 4.6 | env + query validation |
-| Tailwind CSS | 4.3 | sign-in/unauthorized pages; the admin uses Payload's design system |
+| Tailwind CSS | 4.3 | |
+| shadcn/ui | CLI 4.24, `base-nova` style | Base UI primitives; components are copied into `src/components/ui` |
+| ReUI | registry `@reui` | Data grid (TanStack Table 9) and badges, in `src/components/reui` |
+| Lexical | 0.50.0 | Same version as Payload's editor, so stored JSON stays compatible |
+| Forms | react-hook-form 7.93 + Zod | The same schemas validate in the browser and in server actions |
 | pnpm | 10.34 | via Corepack (`packageManager` field) |
 | Testing | Vitest 4, ESLint 10, TypeScript 5.9 | |
 
 Every dependency is pinned exactly in `package.json`, and `pnpm-lock.yaml` is committed. Docker base
 images are pinned to patch versions.
 
-> **shadcn/ui** is deliberately not used. The admin is Payload's own React UI, so adding a
-> second component system would mean rebuilding what Payload provides. The only standalone
-> pages, sign-in and access-denied, are tiny and use Tailwind directly.
+> **Payload's bundled admin panel is not mounted.** Payload serves as the backend (schema,
+> migrations, drafts and versions, access control, uploads, jobs), and the admin UI is a
+> separate Next.js app that calls Payload's Local API from server components and server actions,
+> always as the signed-in user with `overrideAccess: false`. The editor's Lexical nodes write the
+> same JSON as Payload's own editor.
 
 ## 4. Local development
 
@@ -195,7 +213,8 @@ Useful scripts:
 | `TEST_DATABASE_URL=postgres://… pnpm test:int` | Integration tests. **Drops and recreates the `public` schema of that database**, so use a disposable one. |
 | `pnpm migrate:create <name>` | Generate a migration after changing collections |
 | `pnpm migrate` · `pnpm migrate:status` | Apply / inspect migrations |
-| `pnpm generate:types` · `pnpm generate:importmap` | Regenerate `payload-types.ts` / admin import map after config changes |
+| `pnpm generate:types` | Regenerate `payload-types.ts` after config changes |
+| `pnpm dlx shadcn@4.24.1 add <component>` | Add a shadcn/ui component (or `@reui/<name>` for ReUI) |
 | `pnpm generate:secret` | Print a random secret |
 | `./scripts/smoke-test.sh personal-cms:local` | Smoke-test a built image |
 
@@ -210,7 +229,9 @@ Create **two Clerk instances**, Development for local work and Production for
 `cms.yuki.in.th`. In the Clerk Dashboard:
 
 1. **Create application** → choose the sign-in methods you use (e.g. email + passkey, Google,
-   GitHub).
+   GitHub). OAuth providers are configured under **Configure → SSO connections** (social
+   connections). Every provider enabled there appears on `/sign-in` without code changes; use
+   your own OAuth credentials for production instances.
 2. **Configure → Restrictions** (or *User & authentication → Restrictions / Access mode*):
    set **Sign-up mode → Restricted**, so nobody can create an account. In development you can
    create your own user from **Users → Create user**. Optional: enable the **Allowlist** with
@@ -228,6 +249,13 @@ Create **two Clerk instances**, Development for local work and Production for
    timeout; **Multi-factor** → enable a second factor for your account.
 
 The keys are read at **runtime**, not baked into the image, so one image works with any instance.
+
+**Connecting OAuth accounts.** In the admin, open the user menu → **Account & connections**
+(`/admin/account`, Clerk's `UserProfile`). Under **Connected accounts** you can link or unlink any
+provider enabled on the instance, add passkeys, and set up two-factor authentication. Linking a
+provider to your existing user keeps the same Clerk user ID, so the allowlist still matches. Signing
+in with a provider account that is *not* linked creates a different Clerk user (if sign-up is open),
+and that user is denied.
 
 **Using an existing production instance shared with other apps** (e.g. primary domain
 `yuki.in.th` with many `*.yuki.in.th` apps): this works without extra Clerk configuration,
@@ -367,7 +395,7 @@ After the first successful run the package appears under **GitHub → your profi
 Full walkthrough: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)**. Short version:
 
 ```bash
-mkdir -p ~/containers/personal-cms/data/{media,postgres} && cd ~/containers/personal-cms
+mkdir -p ~/containers/_own/cms/data/{media,postgres} && cd ~/containers/_own/cms
 REPO=https://raw.githubusercontent.com/tsundereyuki/cms/main
 curl -fsSLO $REPO/compose.yaml
 curl -fsSLo .env.example $REPO/.env.example
@@ -519,7 +547,7 @@ Adding a content type: create `src/collections/X.ts`, register it in `payload.co
 ## 18. Backup and restore
 
 ```bash
-cd ~/containers/personal-cms && ./backup.sh     # → backups/<timestamp>/{database.dump,media.tar.gz,SHA256SUMS}
+cd ~/containers/_own/cms && ./backup.sh     # → backups/<timestamp>/{database.dump,media.tar.gz,SHA256SUMS}
 ```
 
 Schedule it nightly with cron, and copy `backups/` off-host. Restore steps (database via
@@ -545,7 +573,8 @@ restore the pre-upgrade backup first. Details: [docs/DEPLOYMENT.md#rolling-back]
 | `/admin` keeps redirecting to `/sign-in` after signing in | `PUBLIC_SERVER_URL` must exactly match the browser origin (scheme + host). Behind Caddy make sure `header_up X-Forwarded-Proto https` is present. Check that the Clerk production domain is `cms.yuki.in.th` |
 | Signed in but "Access denied" | Your Clerk user ID is not in `CLERK_ALLOWED_USER_IDS` (check for typos, then `docker compose up -d cms`) |
 | Sign-in widget doesn't render | Wrong `CLERK_PUBLISHABLE_KEY`, or Clerk DNS records (`clerk.cms…`) not verified / proxied (they must be grey-cloud) |
-| Saving in the admin fails with 403 | The request's `Origin` doesn't match `PUBLIC_SERVER_URL` (CSRF guard) |
+| Saving in the admin fails ("Invalid Server Actions request" or 403) | The browser's `Origin` doesn't match the `Host` the app sees. Behind Caddy keep the original `Host` header (the default) and make `PUBLIC_SERVER_URL` match the browser origin |
+| Image upload in the admin fails for large files | Server actions accept at most 50 MB (build-time limit); keep `MEDIA_MAX_FILE_SIZE_MB` below that |
 | API returns 401 | Header must be exactly `Authorization: Bearer <key>`. Keys are case-sensitive; check for whitespace/newlines in `.env` |
 | API returns 429 | Too many failures from your IP (wait 60 s) or raise `CMS_API_RATE_LIMIT_PER_MINUTE` |
 | API returns 400 | Read `error.details`; unknown parameters are rejected on purpose |
@@ -570,9 +599,12 @@ Authorization headers, cookies and API keys are never logged.
   is checked in the strategy, again in `access.admin`, and in `proxy.ts`.
 - **Default-deny access control.** Every collection requires an admin for every operation,
   including reads. The website never uses Payload REST.
-- **CSRF.** Clerk cookies are SameSite=Lax, and unsafe methods additionally require `Origin` to equal
-  `PUBLIC_SERVER_URL`. Payload server functions use Next.js server actions, which have their own
-  origin check.
+- **CSRF.** Clerk cookies are SameSite=Lax. Admin writes go through Next.js server actions, which
+  reject requests whose `Origin` differs from `Host`; Payload REST writes additionally require
+  `Origin` to equal `PUBLIC_SERVER_URL`.
+- **Server actions are endpoints.** Each one authenticates and checks the allowlist itself and
+  validates every argument with Zod; page-level checks are not relied upon. An integration test
+  calls every action family signed out, as a non-allowlisted user, and as the admin.
 - **Content API isolation.** It lives in a separate router (`src/content-api`) that reads through
   the Local API with server-defined publication filters and whitelist serializers. It is a
   catch-all, so unknown `/api/v1` paths can't fall through to Payload REST.
@@ -590,7 +622,7 @@ Authorization headers, cookies and API keys are never logged.
   database on an internal network.
 - **Headers.** `nosniff`, `X-Frame-Options: SAMEORIGIN`, `frame-ancestors 'self'`, HSTS,
   `Referrer-Policy`, `Permissions-Policy`, `noindex`, no `X-Powered-By`. A script-src CSP is
-  not set, because Payload's admin and Clerk rely on inline and remote scripts.
+  not set, because Next.js and Clerk rely on inline and remote scripts.
 - **Draft vs published.** Payload drafts keep the last published version in the main table while
   newer edits live in versions. The API always reads the main table, so unpublished edits never
   leak.
