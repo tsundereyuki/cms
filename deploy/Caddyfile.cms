@@ -1,0 +1,25 @@
+# Personal CMS: append to /etc/caddy/Caddyfile (do not replace the file).
+# Cloudflare terminates TLS; cloudflared forwards plain HTTP to Caddy on 127.0.0.1:80,
+# matching the other sites on this host.
+http://cms.yuki.in.th {
+	bind 127.0.0.1
+
+	# Media uploads: matches MEDIA_MAX_FILE_SIZE_MB plus multipart overhead.
+	request_body {
+		max_size 25MB
+	}
+
+	reverse_proxy 127.0.0.1:3070 {
+		# Traffic only ever arrives through Cloudflare over HTTPS.
+		header_up X-Forwarded-Proto https
+		# Real client IP for the Content API rate limiter.
+		header_up X-Real-IP {http.request.header.Cf-Connecting-Ip}
+
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 60s
+			read_timeout 120s
+			write_timeout 120s
+		}
+	}
+}
