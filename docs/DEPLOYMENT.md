@@ -55,8 +55,8 @@ only accepts classic PATs for `docker login`.
 ## 3. Create the deployment directory
 
 ```bash
-mkdir -p ~/containers/personal-cms/data/{media,postgres}
-cd ~/containers/personal-cms
+mkdir -p ~/containers/_own/cms/data/{media,postgres}
+cd ~/containers/_own/cms
 ```
 
 Create `data/media` yourself, as shown above, **before** the first start. If Docker creates it,
@@ -75,7 +75,7 @@ curl -fsSLo backup.sh "$REPO/scripts/backup.sh" && chmod +x backup.sh
 If the repository is private, copy the files with `scp` from a checkout instead:
 
 ```bash
-scp compose.yaml .env.example scripts/backup.sh rn:~/containers/personal-cms/
+scp compose.yaml .env.example scripts/backup.sh rn:~/containers/_own/cms/
 ```
 
 ## 4. Configure `.env`
@@ -99,7 +99,7 @@ names the offending variable but never prints its value.
 ## 5. Start the stack
 
 ```bash
-cd ~/containers/personal-cms
+cd ~/containers/_own/cms
 docker compose pull
 docker compose up -d
 docker compose ps            # both services should become "healthy"
@@ -213,7 +213,7 @@ From another machine on your LAN, `curl http://rn:9567` must fail, because the p
 ## Updating
 
 ```bash
-cd ~/containers/personal-cms
+cd ~/containers/_own/cms
 ./backup.sh                        # always back up before upgrading
 docker compose pull cms
 docker compose up -d cms           # migrations run automatically on start
@@ -256,7 +256,7 @@ It verifies the dump with `pg_restore --list` and prunes backups older than `KEE
 Schedule it daily with a user crontab (`crontab -e`):
 
 ```
-17 3 * * * cd /home/rinne/containers/personal-cms && ./backup.sh >> backups/backup.log 2>&1
+17 3 * * * cd /home/rinne/containers/_own/cms && ./backup.sh >> backups/backup.log 2>&1
 ```
 
 Copy `backups/` off the host as well, for example with restic, rclone to R2/B2, or your NAS. A
@@ -265,7 +265,7 @@ backup that lives only on `rn` does not protect against disk loss.
 ## Restore
 
 ```bash
-cd ~/containers/personal-cms
+cd ~/containers/_own/cms
 B=backups/20261211T031700Z          # the backup to restore
 ( cd "$B" && sha256sum -c SHA256SUMS )
 
