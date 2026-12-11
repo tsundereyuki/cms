@@ -8,8 +8,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 /**
  * Security headers applied to every response. A script-src CSP is intentionally
- * not set: Payload's admin and Clerk's UI both rely on inline/runtime scripts,
- * and a broken admin is worse than the marginal gain. Framing, MIME sniffing,
+ * not set: Next.js and Clerk's UI both rely on inline/runtime scripts, and a
+ * broken admin is worse than the marginal gain. Framing, MIME sniffing,
  * referrer leakage and powerful browser features are locked down instead.
  */
 const securityHeaders = [
@@ -27,6 +27,14 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,
+  experimental: {
+    serverActions: {
+      // Media uploads go through a server action. This is a fixed ceiling baked in
+      // at build time; the per-file limit is MEDIA_MAX_FILE_SIZE_MB (default 10),
+      // enforced at runtime, which must stay below it.
+      bodySizeLimit: '50mb',
+    },
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },
