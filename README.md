@@ -59,7 +59,7 @@ Further reading: [`docs/API.md`](docs/API.md) · [`docs/DEPLOYMENT.md`](docs/DEP
 ```
                  ┌──────────────────────── rn (Debian 13) ─────────────────────────┐
  Browser ─┐      │                                                                 │
-          │ TLS  │  cloudflared ──▶ Caddy :80 (127.0.0.1) ──▶ cms :3070 (127.0.0.1)  │
+          │ TLS  │  cloudflared ──▶ Caddy :80 (127.0.0.1) ──▶ cms :9567 (127.0.0.1)  │
  Website ─┴─▶ Cloudflare ─tunnel─┘                                 │               │
  (server)        │                                      backend network (internal) │
                  │                                                 ▼               │
@@ -294,7 +294,7 @@ Optional preview keys (`CMS_API_PREVIEW_SECRETS`) additionally allow `?preview=t
 | `MEDIA_MAX_FILE_SIZE_MB` | | `10` | Upload limit |
 | `LOG_LEVEL` | | `info` | `fatal`…`trace` |
 | `CMS_IMAGE` | | `ghcr.io/tsundereyuki/cms:latest` | Image tag to run |
-| `CMS_PORT` | | `3070` | Loopback port for Caddy |
+| `CMS_PORT` | | `9567` | Loopback port for Caddy |
 | `CMS_UID` / `CMS_GID` | | `1000` | Host owner of `./data/media` |
 | `CMS_MEMORY_LIMIT` / `CMS_CPU_LIMIT` / `DB_MEMORY_LIMIT` | | `1g` / `2` / `768m` | Resource limits |
 
@@ -308,9 +308,9 @@ docker build -t personal-cms:local .
 ./scripts/smoke-test.sh personal-cms:local     # optional: automated checks
 
 mkdir -p data/media data/postgres
-cp .env.example .env    # fill in; set PUBLIC_SERVER_URL=http://127.0.0.1:3070 and CMS_IMAGE=personal-cms:local
+cp .env.example .env    # fill in; set PUBLIC_SERVER_URL=http://127.0.0.1:9567 and CMS_IMAGE=personal-cms:local
 docker compose up -d
-open http://127.0.0.1:3070/admin
+open http://127.0.0.1:9567/admin
 ```
 
 ## 11. GitHub Actions
@@ -374,7 +374,7 @@ curl -fsSLo .env.example $REPO/.env.example
 curl -fsSLo backup.sh $REPO/scripts/backup.sh && chmod +x backup.sh
 cp .env.example .env && chmod 600 .env && nano .env
 docker compose pull && docker compose up -d
-docker compose ps && curl -s http://127.0.0.1:3070/api/health
+docker compose ps && curl -s http://127.0.0.1:9567/api/health
 ```
 
 Then add the Caddy block (§14) and the tunnel hostname (§15).
@@ -391,7 +391,7 @@ http://cms.yuki.in.th {
 		max_size 25MB
 	}
 
-	reverse_proxy 127.0.0.1:3070 {
+	reverse_proxy 127.0.0.1:9567 {
 		header_up X-Forwarded-Proto https
 		header_up X-Real-IP {http.request.header.Cf-Connecting-Ip}
 
