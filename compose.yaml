@@ -21,7 +21,7 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-cms}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-cms}
     ports:
       # Loopback only: reachable by Caddy on this host, never from the LAN or internet.
-      - '127.0.0.1:${CMS_PORT:-3070}:3000'
+      - '127.0.0.1:${CMS_PORT:-9567}:3000'
     volumes:
       - ./data/media:/app/media
     depends_on:
