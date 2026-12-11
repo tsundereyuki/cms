@@ -229,6 +229,14 @@ Create **two Clerk instances**, Development for local work and Production for
 
 The keys are read at **runtime**, not baked into the image, so one image works with any instance.
 
+**Using an existing production instance shared with other apps** (e.g. primary domain
+`yuki.in.th` with many `*.yuki.in.th` apps): this works without extra Clerk configuration,
+because subdomains of the primary domain share the instance automatically. Reuse its keys, and
+skip steps 1, 3 and 4. Don't change instance-wide **Paths**, because other apps rely on them;
+the CMS passes its own `/sign-in` URL explicitly. The CMS still admits only the IDs in
+`CLERK_ALLOWED_USER_IDS`, and it rejects session tokens issued to sibling apps, because their
+`azp` claim doesn't match `PUBLIC_SERVER_URL`. An integration test covers both cases.
+
 ## 6. Authorizing your Clerk user
 
 Access is granted by **Clerk user ID**, which is immutable. Emails can be changed or reassigned.
