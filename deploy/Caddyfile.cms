@@ -9,7 +9,7 @@ http://cms.yuki.in.th {
 		max_size 25MB
 	}
 
-	reverse_proxy 127.0.0.1:3070 {
+	reverse_proxy 127.0.0.1:9567 {
 		# Traffic only ever arrives through Cloudflare over HTTPS.
 		header_up X-Forwarded-Proto https
 		# Real client IP for the Content API rate limiter.
