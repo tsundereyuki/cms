@@ -7,8 +7,9 @@ Read-only HTTP API that your website uses to fetch published content.
 - **Methods:** `GET` and `HEAD` only. Every other method returns `405`.
 - **Versioning:** breaking changes will ship under a new prefix (`/api/v2`); `/api/v1` stays stable.
 
-> The admin panel uses Payload's own REST API under `/api/<collection>`. That API is
-> **not** for your website: it requires an admin Clerk session and rejects API keys.
+> Payload's REST API under `/api/<collection>` is also mounted (the admin UI itself uses
+> server actions). That API is **not** for your website: it requires an admin Clerk session and
+> rejects API keys.
 
 ---
 
