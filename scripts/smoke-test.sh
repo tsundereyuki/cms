@@ -105,7 +105,7 @@ echo "==> Admin dashboard requires sign-in"
 ADMIN_STATUS="$(status "$BASE/admin")"
 check "GET /admin redirects (307)" 307 "$ADMIN_STATUS"
 check "GET /admin → /sign-in" 1 "$(header location "$BASE/admin" | grep -c '/sign-in' || true)"
-check "GET /admin/collections/posts → /sign-in" 1 "$(header location "$BASE/admin/collections/posts" | grep -c '/sign-in' || true)"
+check "GET /admin/posts/new → /sign-in" 1 "$(header location "$BASE/admin/posts/new" | grep -c '/sign-in' || true)"
 check "forged __session cookie still redirected" 307 "$(status -H 'Cookie: __session=eyJhbGciOiJub25lIn0.eyJzdWIiOiJ1c2VyX3Ntb2tldGVzdCJ9.; __client_uat=9999999999' "$BASE/admin")"
 check "GET /sign-in → 200" 200 "$(status "$BASE/sign-in")"
 
