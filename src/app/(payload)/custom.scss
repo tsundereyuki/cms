@@ -1,0 +1,287 @@
+// Admin panel branding and dashboard styles.
+// Built on Payload's theme variables so both light and dark themes work.
+
+:root {
+  --cms-accent: #4f46e5;
+  --cms-radius: 10px;
+}
+
+html[data-theme='dark'] {
+  --cms-accent: #818cf8;
+}
+
+// ---------------------------------------------------------------- branding
+.cms-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--theme-text);
+
+  svg {
+    color: var(--cms-accent);
+  }
+
+  &__text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  &__title {
+    font-size: 1.35rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  &__subtitle {
+    font-size: 0.85rem;
+    color: var(--theme-elevation-500);
+  }
+}
+
+.cms-brand-icon {
+  display: inline-flex;
+  color: var(--cms-accent);
+}
+
+// ------------------------------------------------------------------- login
+.cms-login {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+
+  &__lead {
+    margin: 0;
+    color: var(--theme-elevation-650);
+  }
+
+  &__button {
+    width: 100%;
+    margin: 0;
+    text-decoration: none;
+  }
+
+  &__note {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--theme-elevation-450);
+  }
+}
+
+.cms-logout {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+// --------------------------------------------------------------- dashboard
+.cms-dash {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 40px;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+  }
+
+  &__subtitle {
+    margin: 4px 0 0;
+    color: var(--theme-elevation-500);
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .btn {
+      margin: 0;
+      text-decoration: none;
+    }
+  }
+
+  &__stats {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+  }
+
+  &__panel {
+    border: 1px solid var(--theme-elevation-100);
+    border-radius: var(--cms-radius);
+    background: var(--theme-elevation-0);
+    overflow: hidden;
+  }
+
+  &__panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--theme-elevation-100);
+
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    a {
+      font-size: 0.85rem;
+      color: var(--cms-accent);
+      text-decoration: none;
+    }
+  }
+
+  &__empty {
+    padding: 32px 18px;
+    text-align: center;
+    color: var(--theme-elevation-500);
+
+    .btn {
+      margin-top: 8px;
+      text-decoration: none;
+    }
+  }
+}
+
+.cms-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--theme-elevation-100);
+  border-radius: var(--cms-radius);
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  text-decoration: none;
+  transition:
+    border-color 120ms ease,
+    transform 120ms ease;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--cms-accent);
+    transform: translateY(-1px);
+  }
+
+  &__value {
+    font-size: 1.75rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__label {
+    font-size: 0.85rem;
+    color: var(--theme-elevation-550);
+  }
+
+  &[data-tone='published'] .cms-stat__value {
+    color: var(--theme-success-500);
+  }
+  &[data-tone='draft'] .cms-stat__value {
+    color: var(--theme-warning-500);
+  }
+  &[data-tone='scheduled'] .cms-stat__value {
+    color: var(--cms-accent);
+  }
+  &[data-tone='archived'] .cms-stat__value {
+    color: var(--theme-elevation-500);
+  }
+}
+
+.cms-recent {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 12px 18px;
+    text-align: left;
+    border-bottom: 1px solid var(--theme-elevation-50);
+    vertical-align: top;
+  }
+
+  th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--theme-elevation-500);
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  td a {
+    color: var(--theme-text);
+    font-weight: 550;
+    text-decoration: none;
+
+    &:hover {
+      color: var(--cms-accent);
+    }
+  }
+
+  &__slug {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--theme-elevation-450);
+  }
+
+  @media (max-width: 720px) {
+    th:nth-child(3),
+    td:nth-child(3) {
+      display: none;
+    }
+  }
+}
+
+.cms-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  background: var(--theme-elevation-50);
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &[data-status='published'] {
+    color: var(--theme-success-600);
+  }
+  &[data-status='draft'] {
+    color: var(--theme-warning-600);
+  }
+  &[data-status='scheduled'] {
+    color: var(--cms-accent);
+  }
+  &[data-status='archived'] {
+    color: var(--theme-elevation-500);
+  }
+}
