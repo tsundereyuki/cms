@@ -1,7 +1,8 @@
 import { copyFile, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import type { AdminContext } from '@/admin/context'
+import type { Payload } from 'payload'
+
 import { richTextToHtml } from '@/content-api/serialize'
 
 export interface ExportOptions {
@@ -61,13 +62,14 @@ const json = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`
  *   pages/…, taxonomies/<collection>.json, settings/branding.json,
  *   media/index.json and media/files/<filename> (originals only).
  */
-export async function exportContent(ctx: AdminContext, dir: string, options: ExportOptions) {
-  const read = { user: ctx.user, overrideAccess: false, depth: 0, pagination: false } as const
+export async function exportContent(payload: Payload, dir: string, options: ExportOptions) {
+  // Backups are a system operation: callers authorize first (admin action) or run from content hooks.
+  const read = { overrideAccess: true, depth: 0, pagination: false } as const
   const counts: Record<string, number> = {}
 
   for (const collection of ['posts', 'pages'] as const) {
     if (!(collection === 'posts' ? options.includePosts : options.includePages)) continue
-    const { docs } = await ctx.payload.find({ collection, ...read, draft: true })
+    const { docs } = await payload.find({ collection, ...read, draft: true })
     const folder = path.join(dir, collection)
     await mkdir(folder, { recursive: true })
     for (const doc of docs) {
@@ -84,7 +86,7 @@ export async function exportContent(ctx: AdminContext, dir: string, options: Exp
   if (options.includeTaxonomies) {
     await mkdir(path.join(dir, 'taxonomies'), { recursive: true })
     for (const collection of ['categories', 'tags', 'authors'] as const) {
-      const { docs } = await ctx.payload.find({ collection, ...read })
+      const { docs } = await payload.find({ collection, ...read })
       await writeFile(path.join(dir, 'taxonomies', `${collection}.json`), json(docs))
       counts[collection] = docs.length
     }
@@ -92,17 +94,16 @@ export async function exportContent(ctx: AdminContext, dir: string, options: Exp
 
   if (options.includeSettings) {
     await mkdir(path.join(dir, 'settings'), { recursive: true })
-    const branding = await ctx.payload.findGlobal({
+    const branding = await payload.findGlobal({
       slug: 'branding',
       depth: 0,
-      user: ctx.user,
-      overrideAccess: false,
+      overrideAccess: true,
     })
     await writeFile(path.join(dir, 'settings', 'branding.json'), json(branding))
   }
 
   if (options.includeMedia) {
-    const { docs } = await ctx.payload.find({ collection: 'media', ...read })
+    const { docs } = await payload.find({ collection: 'media', ...read })
     const files = path.join(dir, 'media', 'files')
     await mkdir(files, { recursive: true })
     await writeFile(path.join(dir, 'media', 'index.json'), json(docs))
@@ -113,7 +114,7 @@ export async function exportContent(ctx: AdminContext, dir: string, options: Exp
       try {
         await copyFile(path.join(staticDir, name), path.join(files, name))
       } catch {
-        ctx.payload.logger.warn({ msg: 'Git backup: media file missing on disk', filename: name })
+        payload.logger.warn({ msg: 'Git backup: media file missing on disk', filename: name })
       }
     }
     counts.media = docs.length

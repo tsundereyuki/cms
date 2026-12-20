@@ -79,3 +79,80 @@ describe('export helpers', () => {
     expect(describeGitError({ data: { statusCode: 401 } })).toMatch(/Authentication/)
   })
 })
+
+describe('restore remapping', async () => {
+  const { mapRefs, remapRichText } = await import('@/admin/services/git/import')
+  const maps = {
+    media: new Map([[1, 11]]),
+    posts: new Map<number, number>(),
+    pages: new Map([[5, 50]]),
+  }
+
+  it('drops references it cannot map', () => {
+    expect(mapRefs([1, 2, { id: 1 }], maps.media)).toEqual([11, 11])
+  })
+
+  it('remaps images and internal links, and neutralizes unknown ones', () => {
+    const link = (value: number) => ({
+      type: 'link',
+      fields: { linkType: 'internal', doc: { relationTo: 'pages', value } },
+      children: [],
+    })
+    const out = remapRichText(
+      {
+        root: {
+          type: 'root',
+          children: [
+            { type: 'upload', value: 1 },
+            { type: 'upload', value: 99 },
+            { type: 'paragraph', children: [link(5), link(6)] },
+          ],
+        },
+      },
+      maps,
+    ) as { root: { children: { children?: { fields: unknown }[] }[] } }
+    const [image, paragraph] = out.root.children
+    expect(out.root.children).toHaveLength(2)
+    expect(image).toMatchObject({ value: 11 })
+    expect(paragraph?.children?.[0]?.fields).toEqual({
+      linkType: 'internal',
+      doc: { relationTo: 'pages', value: 50 },
+    })
+    expect(paragraph?.children?.[1]?.fields).toEqual({ linkType: 'custom', url: '#' })
+  })
+})
+
+describe('auto backup debounce', async () => {
+  const backup = vi.fn(async () => ({ status: 'success' as const, commit: null, message: '' }))
+  vi.doMock('@/admin/services/git/backup', () => ({ backupToRemote: backup }))
+  const { queueAutoBackup, QUIET_MS, MAX_WAIT_MS } = await import('@/admin/services/git/auto')
+  const payload = {
+    find: vi.fn(async () => ({ docs: [{ id: 1 }, { id: 2 }] })),
+    logger: { error: vi.fn() },
+  } as never
+
+  it('waits for a quiet period, but not forever', async () => {
+    vi.useFakeTimers()
+    try {
+      const start = Date.now()
+      queueAutoBackup(payload, start)
+      await vi.advanceTimersByTimeAsync(QUIET_MS - 1)
+      queueAutoBackup(payload, start + QUIET_MS - 1)
+      await vi.advanceTimersByTimeAsync(QUIET_MS - 1)
+      expect(backup).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(backup).toHaveBeenCalledTimes(2)
+
+      backup.mockClear()
+      // Constant edits: still runs once MAX_WAIT_MS has passed since the first.
+      const begin = Date.now()
+      for (let t = 0; t < MAX_WAIT_MS; t += QUIET_MS / 2) {
+        queueAutoBackup(payload, begin + t)
+        await vi.advanceTimersByTimeAsync(QUIET_MS / 2)
+      }
+      expect(backup).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

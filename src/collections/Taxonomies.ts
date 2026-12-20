@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin } from '@/access'
 import { uniqueSlugField } from '@/fields/slug'
+import { gitBackupAfterChange, gitBackupAfterDelete } from '@/lib/git-backup-hooks'
 
 const adminOnly = {
   read: isAdmin,
@@ -14,6 +15,7 @@ export const Categories: CollectionConfig = {
   slug: 'categories',
   labels: { singular: 'Category', plural: 'Categories' },
   access: adminOnly,
+  hooks: { afterChange: [gitBackupAfterChange], afterDelete: [gitBackupAfterDelete] },
   admin: {
     useAsTitle: 'name',
     group: 'Taxonomy',
@@ -38,6 +40,7 @@ export const Tags: CollectionConfig = {
   slug: 'tags',
   labels: { singular: 'Tag', plural: 'Tags' },
   access: adminOnly,
+  hooks: { afterChange: [gitBackupAfterChange], afterDelete: [gitBackupAfterDelete] },
   admin: {
     useAsTitle: 'name',
     group: 'Taxonomy',
@@ -62,6 +65,7 @@ export const Authors: CollectionConfig = {
   slug: 'authors',
   labels: { singular: 'Author', plural: 'Authors' },
   access: adminOnly,
+  hooks: { afterChange: [gitBackupAfterChange], afterDelete: [gitBackupAfterDelete] },
   admin: {
     useAsTitle: 'name',
     group: 'Taxonomy',

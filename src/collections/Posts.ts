@@ -6,6 +6,7 @@ import { contentEditor } from '@/fields/richText'
 import { seoField } from '@/fields/seo'
 import { uniqueSlugField } from '@/fields/slug'
 import { estimateReadingTime, lexicalToPlainText } from '@/lib/richtext'
+import { gitBackupAfterChange, gitBackupAfterDelete } from '@/lib/git-backup-hooks'
 
 /** Derive the search index text and reading time from the rich-text body. */
 const deriveContentMetadata: CollectionBeforeChangeHook = ({ data }) => {
@@ -45,6 +46,8 @@ export const Posts: CollectionConfig = {
   },
   hooks: {
     beforeChange: [deriveContentMetadata, setPublishedAt],
+    afterChange: [gitBackupAfterChange],
+    afterDelete: [gitBackupAfterDelete],
   },
   fields: [
     {

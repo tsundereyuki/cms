@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { isAdmin } from '@/access'
+import { gitBackupAfterGlobalChange } from '@/lib/git-backup-hooks'
 
 export const BRANDING_DEFAULTS = {
   name: 'Personal CMS',
@@ -15,6 +16,7 @@ export const Branding: GlobalConfig = {
     read: isAdmin,
     update: isAdmin,
   },
+  hooks: { afterChange: [gitBackupAfterGlobalChange] },
   fields: [
     {
       name: 'name',

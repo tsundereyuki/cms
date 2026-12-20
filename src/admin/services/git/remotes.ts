@@ -1,3 +1,5 @@
+import type { Payload } from 'payload'
+
 import type { AdminContext } from '@/admin/context'
 import { UserFacingError } from '@/admin/result'
 import { gitRemoteFormSchema } from '@/admin/schemas'
@@ -20,6 +22,7 @@ export interface GitRemoteSummary {
   includeTaxonomies: boolean
   includeMedia: boolean
   includeSettings: boolean
+  autoBackup: boolean
   lastBackupAt: string | null
   lastStatus: 'success' | 'unchanged' | 'error' | null
   lastMessage: string | null
@@ -29,8 +32,8 @@ export interface GitRemoteSummary {
 export { MAX_GIT_REMOTES }
 
 /** Reads the stored row including the encrypted token: server-side only. */
-export async function getRemoteWithSecret(ctx: AdminContext, id: number) {
-  const doc = await ctx.payload.findByID({
+export async function getRemoteWithSecret(payload: Payload, id: number) {
+  const doc = await payload.findByID({
     collection: 'git-remotes',
     id,
     depth: 0,
@@ -54,6 +57,7 @@ function toSummary(doc: GitRemote, hasToken: boolean): GitRemoteSummary {
     includeTaxonomies: doc.includeTaxonomies ?? true,
     includeMedia: doc.includeMedia ?? false,
     includeSettings: doc.includeSettings ?? true,
+    autoBackup: doc.autoBackup ?? true,
     lastBackupAt: doc.lastBackupAt ?? null,
     lastStatus: doc.lastStatus ?? null,
     lastMessage: doc.lastMessage ?? null,
@@ -116,7 +120,7 @@ export async function saveGitRemote(
       overrideAccess: true,
     })
   }
-  const stored = await getRemoteWithSecret(ctx, doc.id)
+  const stored = await getRemoteWithSecret(ctx.payload, doc.id)
   return toSummary(stored, Boolean(stored.tokenEncrypted))
 }
 

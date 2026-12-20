@@ -450,6 +450,10 @@ export interface GitRemote {
   includeTaxonomies?: boolean | null;
   includeMedia?: boolean | null;
   includeSettings?: boolean | null;
+  /**
+   * Back up automatically after content is created, changed, published or deleted.
+   */
+  autoBackup?: boolean | null;
   lastBackupAt?: string | null;
   lastStatus?: ('success' | 'unchanged' | 'error') | null;
   lastMessage?: string | null;
@@ -834,6 +838,7 @@ export interface GitRemotesSelect<T extends boolean = true> {
   includeTaxonomies?: T;
   includeMedia?: T;
   includeSettings?: T;
+  autoBackup?: T;
   lastBackupAt?: T;
   lastStatus?: T;
   lastMessage?: T;

@@ -207,5 +207,6 @@ export const gitRemoteFormSchema = z.object({
   includeTaxonomies: z.boolean().default(true),
   includeMedia: z.boolean().default(false),
   includeSettings: z.boolean().default(true),
+  autoBackup: z.boolean().default(true),
 })
 export type GitRemoteFormValues = z.input<typeof gitRemoteFormSchema>

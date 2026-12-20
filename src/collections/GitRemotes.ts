@@ -52,6 +52,15 @@ export const GitRemotes: CollectionConfig = {
     { name: 'includeTaxonomies', type: 'checkbox', defaultValue: true },
     { name: 'includeMedia', type: 'checkbox', defaultValue: false },
     { name: 'includeSettings', type: 'checkbox', defaultValue: true },
+    {
+      name: 'autoBackup',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        description:
+          'Back up automatically after content is created, changed, published or deleted.',
+      },
+    },
     { name: 'lastBackupAt', type: 'date' },
     {
       name: 'lastStatus',

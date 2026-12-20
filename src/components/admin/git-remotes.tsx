@@ -4,6 +4,7 @@ import {
   CloudUploadIcon,
   GitBranchIcon,
   GitForkIcon,
+  HistoryIcon,
   PencilIcon,
   PlugZapIcon,
   PlusIcon,
@@ -43,6 +44,7 @@ import { Spinner } from '@/components/ui/spinner'
 
 import { ConfirmDialog } from './confirm-dialog'
 import { GitRemoteDialog } from './git-remote-dialog'
+import { GitRestoreDialog } from './git-restore-dialog'
 
 const STATUS_BADGE = {
   success: { label: 'Pushed', variant: 'success-light' },
@@ -54,11 +56,13 @@ function RemoteCard({
   remote,
   onEdit,
   onDelete,
+  onRestore,
   onChanged,
 }: {
   remote: GitRemoteSummary
   onEdit: () => void
   onDelete: () => void
+  onRestore: () => void
   onChanged: () => void
 }) {
   const [busy, setBusy] = useState<'backup' | 'test' | null>(null)
@@ -97,6 +101,7 @@ function RemoteCard({
             <GitBranchIcon className="size-3" /> {remote.branch}
           </span>
           {!remote.hasToken && <span className="text-xs">No token</span>}
+          {remote.autoBackup && <span className="text-xs">Auto backup on</span>}
         </CardDescription>
         <CardAction className="flex gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Edit remote" onClick={onEdit}>
@@ -125,7 +130,10 @@ function RemoteCard({
             'Never backed up'
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" disabled={busy !== null} onClick={onRestore}>
+            <HistoryIcon /> Restore
+          </Button>
           <Button variant="outline" size="sm" disabled={busy !== null} onClick={test}>
             {busy === 'test' ? <Spinner /> : <PlugZapIcon />} Test
           </Button>
@@ -143,6 +151,7 @@ export function GitRemotes({ remotes, max }: { remotes: GitRemoteSummary[]; max:
   const [editing, setEditing] = useState<GitRemoteSummary | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [deleting, setDeleting] = useState<GitRemoteSummary | null>(null)
+  const [restoring, setRestoring] = useState<GitRemoteSummary | null>(null)
   const atLimit = remotes.length >= max
 
   const openDialog = (remote: GitRemoteSummary | null) => {
@@ -193,6 +202,7 @@ export function GitRemotes({ remotes, max }: { remotes: GitRemoteSummary[]; max:
                   remote={remote}
                   onEdit={() => openDialog(remote)}
                   onDelete={() => setDeleting(remote)}
+                  onRestore={() => setRestoring(remote)}
                   onChanged={() => router.refresh()}
                 />
               </motion.div>
@@ -206,6 +216,11 @@ export function GitRemotes({ remotes, max }: { remotes: GitRemoteSummary[]; max:
         onOpenChange={setDialogOpen}
         remote={editing}
         onSaved={() => router.refresh()}
+      />
+      <GitRestoreDialog
+        key={restoring?.id ?? 'closed'}
+        remote={restoring}
+        onOpenChange={(open) => !open && setRestoring(null)}
       />
       <ConfirmDialog
         open={deleting !== null}

@@ -5,6 +5,7 @@ import { publishingFields, setPublishedAt } from '@/fields/publishing'
 import { contentEditor } from '@/fields/richText'
 import { seoField } from '@/fields/seo'
 import { uniqueSlugField } from '@/fields/slug'
+import { gitBackupAfterChange, gitBackupAfterDelete } from '@/lib/git-backup-hooks'
 
 /** Static pages such as About, Projects, Privacy Policy. Same workflow as posts. */
 export const Pages: CollectionConfig = {
@@ -34,6 +35,8 @@ export const Pages: CollectionConfig = {
   },
   hooks: {
     beforeChange: [setPublishedAt],
+    afterChange: [gitBackupAfterChange],
+    afterDelete: [gitBackupAfterDelete],
   },
   fields: [
     { name: 'title', type: 'text', required: true, maxLength: 200 },

@@ -62,6 +62,7 @@ function toValues(remote: GitRemoteSummary | null): GitRemoteFormValues {
     includeTaxonomies: remote?.includeTaxonomies ?? true,
     includeMedia: remote?.includeMedia ?? false,
     includeSettings: remote?.includeSettings ?? true,
+    autoBackup: remote?.autoBackup ?? true,
   }
 }
 
@@ -135,6 +136,27 @@ export function GitRemoteDialog({
             })}
             {text('branch', 'Branch')}
           </FieldGroup>
+
+          <Controller
+            control={control}
+            name="autoBackup"
+            render={({ field }) => (
+              <Field orientation="horizontal">
+                <FieldContent>
+                  <FieldLabel htmlFor="git-autoBackup">Automatic backup</FieldLabel>
+                  <FieldDescription>
+                    Push after anything is created, changed, published or deleted (once edits pause
+                    for 30 seconds).
+                  </FieldDescription>
+                </FieldContent>
+                <Switch
+                  id="git-autoBackup"
+                  checked={Boolean(field.value)}
+                  onCheckedChange={field.onChange}
+                />
+              </Field>
+            )}
+          />
 
           <FieldSet>
             <FieldLegend>Credentials</FieldLegend>
