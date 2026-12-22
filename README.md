@@ -1,3 +1,6 @@
+> [!NOTE]
+> This repo is merged and a part of [tsnyk/system](https://github.com/tsnyk/system) now.
+
 # Personal CMS
 
 A self-hosted, headless content management system for a personal website. It is built on
